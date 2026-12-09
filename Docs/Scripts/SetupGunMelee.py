@@ -2,12 +2,14 @@
 #   py "<repo>/Plugins/Other5Combat/Docs/Scripts/SetupGunMelee.py"
 # - Imports the whoosh and impact (Docs/Audio/GunMelee*.wav, our own CC0 sounds) and the HUD icon
 #   (Docs/Art/T_Icon_Melee.png, drawn by MakeMeleeIcon.ps1).
-# - Makes the two strike montages from Countess's sword attacks retargeted onto the mannequin
+# - Makes the strike montages from Countess's sword attacks retargeted onto the mannequin
 #   (/Other5Characters/Countess/MannyAnimations; licensed Paragon art: stand-ins in git, real files in the Other5 library):
-#     AM_MM_Pistol_Whip       Primary_Attack_B_Normal: an overhand chop, high left down to low right (pistol-whip)
+#     AM_MM_Pistol_Whip       Primary_Attack_B_Normal, full body: an overhand chop with a full spin (pistol-whip;
+#                             Matt's pick over the upper body, where her hip turn spun the torso, and over it backwards)
 #     AM_MM_Rifle_ButtStroke  Primary_Attack_Normal:   a rising backhand (rifle and shotgun butt-stroke; spare)
 #     AM_MM_Rifle_Crack       Primary_Attack_Normal played backwards at double speed (Rate Scale -2): the gun comes up high and cracks
 #                             down (rifle and shotgun). The ability starts a backwards montage at its end.
+#   The backwards ones blend out fast (0.1 s), so the follow-through (the ability's Follow Through Seconds) shows.
 #   Each gets the melee ability's strike notify (AN_Melee) on its impact frame and a whoosh just before it.
 # - Gives each weapon its MeleeMontage, and BP_Other5Melee its default montage and hit feel.
 # - Makes the HUD's melee cooldown tile, WBP_MeleeCooldown (a copy of WBP_DashCooldown with the melee tag and icon).
@@ -20,13 +22,13 @@ Docs = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 Actions = "/Other5Combat/Characters/Heroes/Animations/Actions"
 Anims = "/Other5Characters/Countess/MannyAnimations"
 
-# montage: (source animation, strike time, whoosh time, rate scale); times in seconds of the animation. The strike times
+# montage: (source animation, strike time, whoosh time, rate scale, slot, blend out); times in seconds of the animation. The strike times
 # are where the hand moves fastest and lands (traced with AnimPose: about 2,500 cm/s at 0.17-0.20 s in both). Played
 # backwards (negative rate scale), the whoosh goes just after the strike in the animation, so just before it in play.
 Montages = {
-	"AM_MM_Pistol_Whip": (Anims + "/MM_Countess_Primary_Attack_B_Normal", 0.18, 0.08, 1.0),
-	"AM_MM_Rifle_ButtStroke": (Anims + "/MM_Countess_Primary_Attack_Normal", 0.19, 0.09, 1.0),
-	"AM_MM_Rifle_Crack": (Anims + "/MM_Countess_Primary_Attack_Normal", 0.19, 0.29, -2.0),
+	"AM_MM_Pistol_Whip": (Anims + "/MM_Countess_Primary_Attack_B_Normal", 0.18, 0.08, 1.0, "DefaultSlot", 0.25),
+	"AM_MM_Rifle_ButtStroke": (Anims + "/MM_Countess_Primary_Attack_Normal", 0.19, 0.09, 1.0, "UpperBody", 0.25),
+	"AM_MM_Rifle_Crack": (Anims + "/MM_Countess_Primary_Attack_Normal", 0.19, 0.29, -2.0, "UpperBody", 0.1),
 }
 Weapons = {
 	"/Other5Combat/Weapons/Pistol/DA_Pistol": "AM_MM_Pistol_Whip",
@@ -71,7 +73,7 @@ def Icon():
 	return T
 
 
-def Montage(Name, Source, Strike, Whoosh, Rate, Sound):
+def Montage(Name, Source, Strike, Whoosh, Rate, Slot, BlendOut, Sound):
 	Path = Actions + "/" + Name
 	M = unreal.load_asset(Path)   # (not does_asset_exist: a headless run's asset registry may not have scanned it yet)
 	if M is not None:
@@ -82,17 +84,17 @@ def Montage(Name, Source, Strike, Whoosh, Rate, Sound):
 		F = unreal.AnimMontageFactory()
 		F.set_editor_property("source_animation", unreal.load_asset(Source))
 		M = Tools.create_asset(Name, Actions, unreal.AnimMontage, F)
-	# UpperBody: the weapon anim BPs (ABP_TP_Pistol, ABP_TP_Rifle) blend that slot in above the hips only, so the legs
-	# keep walking or standing (Countess's attacks step and turn her whole body; DefaultSlot plays it all).
+	# UpperBody: the weapon anim BPs (ABP_TP_Pistol, ABP_TP_Rifle) blend that slot in above the hips only (in mesh space,
+	# so a hip turn still turns the torso), and the legs keep walking or standing; DefaultSlot plays the whole body.
 	# (Tracks[0] hands back a copy: change it, then put it back, or the slot stays DefaultSlot.)
 	Tracks = list(M.get_editor_property("slot_anim_tracks"))
 	Track = Tracks[0]
-	Track.set_editor_property("slot_name", "UpperBody")
+	Track.set_editor_property("slot_name", Slot)
 	Tracks[0] = Track
 	M.set_editor_property("slot_anim_tracks", Tracks)
-	if str(M.get_editor_property("slot_anim_tracks")[0].get_editor_property("slot_name")) != "UpperBody":
+	if str(M.get_editor_property("slot_anim_tracks")[0].get_editor_property("slot_name")) != Slot:
 		raise RuntimeError(Name + ": slot didn't change")
-	for Prop, Seconds in (("blend_in", 0.08), ("blend_out", 0.25)):
+	for Prop, Seconds in (("blend_in", 0.08), ("blend_out", BlendOut)):
 		B = M.get_editor_property(Prop)
 		B.set_editor_property("blend_time", Seconds)
 		M.set_editor_property(Prop, B)
@@ -128,7 +130,7 @@ def Tile(IconTexture):
 
 
 S = Sounds()
-Made = {N: Montage(N, Src, Strike, Wh, Rate, S["Whoosh"]) for N, (Src, Strike, Wh, Rate) in Montages.items()}
+Made = {N: Montage(N, *Args, S["Whoosh"]) for N, Args in Montages.items()}
 for Path, N in Weapons.items():
 	D = unreal.load_asset(Path)
 	D.set_editor_property("melee_montage", Made[N])
@@ -139,6 +141,7 @@ A.set_editor_property("montage", Made["AM_MM_Pistol_Whip"])
 A.set_editor_property("hit_sound", S["Impact"])
 A.set_editor_property("hit_camera_shake_scale", 3.5)
 A.set_editor_property("hit_stop_seconds", 0.06)
+A.set_editor_property("follow_through_seconds", 0.5)   # the crack has only 0.1 s left after the hit: slow that down
 Lib.save_loaded_asset(Ability, False)
 Tile(Icon())
 log("done")
