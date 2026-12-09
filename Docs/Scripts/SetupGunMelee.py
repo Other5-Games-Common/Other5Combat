@@ -5,7 +5,9 @@
 # - Makes the two strike montages from Countess's sword attacks retargeted onto the mannequin
 #   (/Other5Characters/Countess/MannyAnimations; licensed Paragon art: stand-ins in git, real files in the Other5 library):
 #     AM_MM_Pistol_Whip       Primary_Attack_B_Normal: an overhand chop, high left down to low right (pistol-whip)
-#     AM_MM_Rifle_ButtStroke  Primary_Attack_Normal:   a rising backhand (rifle and shotgun butt-stroke)
+#     AM_MM_Rifle_ButtStroke  Primary_Attack_Normal:   a rising backhand (rifle and shotgun butt-stroke; spare)
+#     AM_MM_Rifle_Crack       Primary_Attack_Normal played backwards at double speed (Rate Scale -2): the gun comes up high and cracks
+#                             down (rifle and shotgun). The ability starts a backwards montage at its end.
 #   Each gets the melee ability's strike notify (AN_Melee) on its impact frame and a whoosh just before it.
 # - Gives each weapon its MeleeMontage, and BP_Other5Melee its default montage and hit feel.
 # - Makes the HUD's melee cooldown tile, WBP_MeleeCooldown (a copy of WBP_DashCooldown with the melee tag and icon).
@@ -18,16 +20,18 @@ Docs = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 Actions = "/Other5Combat/Characters/Heroes/Animations/Actions"
 Anims = "/Other5Characters/Countess/MannyAnimations"
 
-# montage: (source animation, strike time, whoosh time) in seconds; the strike times are where the hand moves fastest
-# and lands (traced with AnimPose: about 2,500 cm/s at 0.17-0.20 s in both).
+# montage: (source animation, strike time, whoosh time, rate scale); times in seconds of the animation. The strike times
+# are where the hand moves fastest and lands (traced with AnimPose: about 2,500 cm/s at 0.17-0.20 s in both). Played
+# backwards (negative rate scale), the whoosh goes just after the strike in the animation, so just before it in play.
 Montages = {
-	"AM_MM_Pistol_Whip": (Anims + "/MM_Countess_Primary_Attack_B_Normal", 0.18, 0.08),
-	"AM_MM_Rifle_ButtStroke": (Anims + "/MM_Countess_Primary_Attack_Normal", 0.19, 0.09),
+	"AM_MM_Pistol_Whip": (Anims + "/MM_Countess_Primary_Attack_B_Normal", 0.18, 0.08, 1.0),
+	"AM_MM_Rifle_ButtStroke": (Anims + "/MM_Countess_Primary_Attack_Normal", 0.19, 0.09, 1.0),
+	"AM_MM_Rifle_Crack": (Anims + "/MM_Countess_Primary_Attack_Normal", 0.19, 0.29, -2.0),
 }
 Weapons = {
 	"/Other5Combat/Weapons/Pistol/DA_Pistol": "AM_MM_Pistol_Whip",
-	"/Other5Combat/Weapons/Rifle/DA_Rifle": "AM_MM_Rifle_ButtStroke",
-	"/Other5Combat/Weapons/Shotgun/DA_Shotgun": "AM_MM_Rifle_ButtStroke",
+	"/Other5Combat/Weapons/Rifle/DA_Rifle": "AM_MM_Rifle_Crack",
+	"/Other5Combat/Weapons/Shotgun/DA_Shotgun": "AM_MM_Rifle_Crack",
 }
 
 
@@ -67,7 +71,7 @@ def Icon():
 	return T
 
 
-def Montage(Name, Source, Strike, Whoosh, Sound):
+def Montage(Name, Source, Strike, Whoosh, Rate, Sound):
 	Path = Actions + "/" + Name
 	M = unreal.load_asset(Path)   # (not does_asset_exist: a headless run's asset registry may not have scanned it yet)
 	if M is not None:
@@ -92,6 +96,7 @@ def Montage(Name, Source, Strike, Whoosh, Sound):
 		B = M.get_editor_property(Prop)
 		B.set_editor_property("blend_time", Seconds)
 		M.set_editor_property(Prop, B)
+	M.set_editor_property("rate_scale", Rate)
 	Strikes = unreal.load_class(None, "/Other5Combat/Characters/Heroes/Abilities/AN_Melee.AN_Melee_C")
 	unreal.AnimationLibrary.add_animation_notify_track(M, "Strike")
 	unreal.AnimationLibrary.add_animation_notify_event(M, "Strike", Strike, Strikes)
@@ -99,7 +104,7 @@ def Montage(Name, Source, Strike, Whoosh, Sound):
 	N = unreal.AnimationLibrary.add_animation_notify_event(M, "Sound", Whoosh, unreal.AnimNotify_PlaySound)
 	N.set_editor_property("sound", Sound)
 	Lib.save_loaded_asset(M, False)
-	log("%s: %.2f s, strike %.2f" % (Name, M.get_play_length(), Strike))
+	log("%s: %.2f s, strike %.2f, rate %.1f" % (Name, M.get_play_length(), Strike, Rate))
 	return M
 
 
@@ -123,7 +128,7 @@ def Tile(IconTexture):
 
 
 S = Sounds()
-Made = {N: Montage(N, Src, Strike, Wh, S["Whoosh"]) for N, (Src, Strike, Wh) in Montages.items()}
+Made = {N: Montage(N, Src, Strike, Wh, Rate, S["Whoosh"]) for N, (Src, Strike, Wh, Rate) in Montages.items()}
 for Path, N in Weapons.items():
 	D = unreal.load_asset(Path)
 	D.set_editor_property("melee_montage", Made[N])
