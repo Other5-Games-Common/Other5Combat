@@ -36,8 +36,9 @@ def log(s):
 
 
 def Import(File, Folder, Name):
-	if Lib.does_asset_exist(Folder + "/" + Name):
-		return unreal.load_asset(Folder + "/" + Name)
+	Have = unreal.load_asset(Folder + "/" + Name)
+	if Have is not None:
+		return Have
 	Task = unreal.AssetImportTask()
 	Task.set_editor_property("filename", File)
 	Task.set_editor_property("destination_path", Folder)
@@ -68,8 +69,8 @@ def Icon():
 
 def Montage(Name, Source, Strike, Whoosh, Sound):
 	Path = Actions + "/" + Name
-	if Lib.does_asset_exist(Path):
-		M = unreal.load_asset(Path)
+	M = unreal.load_asset(Path)   # (not does_asset_exist: a headless run's asset registry may not have scanned it yet)
+	if M is not None:
 		for Track in ("Strike", "Sound"):   # remade each run, so the notifies never double up
 			if Track in [str(T) for T in unreal.AnimationLibrary.get_animation_notify_track_names(M)]:
 				unreal.AnimationLibrary.remove_animation_notify_track(M, Track)
@@ -79,9 +80,14 @@ def Montage(Name, Source, Strike, Whoosh, Sound):
 		M = Tools.create_asset(Name, Actions, unreal.AnimMontage, F)
 	# UpperBody: the weapon anim BPs (ABP_TP_Pistol, ABP_TP_Rifle) blend that slot in above the hips only, so the legs
 	# keep walking or standing (Countess's attacks step and turn her whole body; DefaultSlot plays it all).
-	Tracks = M.get_editor_property("slot_anim_tracks")
-	Tracks[0].set_editor_property("slot_name", "UpperBody")
+	# (Tracks[0] hands back a copy: change it, then put it back, or the slot stays DefaultSlot.)
+	Tracks = list(M.get_editor_property("slot_anim_tracks"))
+	Track = Tracks[0]
+	Track.set_editor_property("slot_name", "UpperBody")
+	Tracks[0] = Track
 	M.set_editor_property("slot_anim_tracks", Tracks)
+	if str(M.get_editor_property("slot_anim_tracks")[0].get_editor_property("slot_name")) != "UpperBody":
+		raise RuntimeError(Name + ": slot didn't change")
 	for Prop, Seconds in (("blend_in", 0.08), ("blend_out", 0.25)):
 		B = M.get_editor_property(Prop)
 		B.set_editor_property("blend_time", Seconds)
@@ -99,7 +105,7 @@ def Montage(Name, Source, Strike, Whoosh, Sound):
 
 def Tile(IconTexture):
 	Path = "/Other5Combat/UI/Hud/WBP_MeleeCooldown"
-	if not Lib.does_asset_exist(Path):
+	if unreal.load_asset(Path) is None:
 		Lib.duplicate_asset("/Other5Combat/UI/Hud/WBP_DashCooldown", Path)
 	BP = unreal.load_asset(Path)
 	unreal.BlueprintEditorLibrary.compile_blueprint(BP)
