@@ -7,7 +7,7 @@
 #     AM_MM_Pistol_Whip       Primary_Attack_B_Normal, full body: an overhand chop with a full spin (pistol-whip;
 #                             Matt's pick over the upper body, where her hip turn spun the torso, and over it backwards)
 #     AM_MM_Rifle_ButtStroke  Primary_Attack_Normal:   a rising backhand (rifle and shotgun butt-stroke; spare)
-#     AM_MM_Rifle_Crack       Primary_Attack_Normal played backwards at double speed (Rate Scale -2): the gun comes up high and cracks
+#     AM_MM_Rifle_Crack       Primary_Attack_Normal's first 75% (0.675 s) played backwards at 1.5x (Rate Scale -1.5): the gun comes up high and cracks
 #                             down (rifle and shotgun). The ability starts a backwards montage at its end.
 #   The backwards ones blend out fast (0.1 s), so the follow-through (the ability's Follow Through Seconds) shows.
 #   Each gets the melee ability's strike notify (AN_Melee) on its impact frame and a whoosh just before it.
@@ -22,13 +22,13 @@ Docs = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 Actions = "/Other5Combat/Characters/Heroes/Animations/Actions"
 Anims = "/Other5Characters/Countess/MannyAnimations"
 
-# montage: (source animation, strike time, whoosh time, rate scale, slot, blend out); times in seconds of the animation. The strike times
+# montage: (source animation, strike time, whoosh time, rate scale, slot, blend out, clip end or 0 for all of it); times in seconds of the animation. The strike times
 # are where the hand moves fastest and lands (traced with AnimPose: about 2,500 cm/s at 0.17-0.20 s in both). Played
 # backwards (negative rate scale), the whoosh goes just after the strike in the animation, so just before it in play.
 Montages = {
-	"AM_MM_Pistol_Whip": (Anims + "/MM_Countess_Primary_Attack_B_Normal", 0.18, 0.08, 1.0, "DefaultSlot", 0.25),
-	"AM_MM_Rifle_ButtStroke": (Anims + "/MM_Countess_Primary_Attack_Normal", 0.19, 0.09, 1.0, "UpperBody", 0.25),
-	"AM_MM_Rifle_Crack": (Anims + "/MM_Countess_Primary_Attack_Normal", 0.19, 0.29, -2.0, "UpperBody", 0.1),
+	"AM_MM_Pistol_Whip": (Anims + "/MM_Countess_Primary_Attack_B_Normal", 0.18, 0.08, 1.0, "DefaultSlot", 0.25, 0),
+	"AM_MM_Rifle_ButtStroke": (Anims + "/MM_Countess_Primary_Attack_Normal", 0.19, 0.09, 1.0, "UpperBody", 0.25, 0),
+	"AM_MM_Rifle_Crack": (Anims + "/MM_Countess_Primary_Attack_Normal", 0.19, 0.29, -1.5, "UpperBody", 0.1, 0.675),
 }
 Weapons = {
 	"/Other5Combat/Weapons/Pistol/DA_Pistol": "AM_MM_Pistol_Whip",
@@ -73,7 +73,7 @@ def Icon():
 	return T
 
 
-def Montage(Name, Source, Strike, Whoosh, Rate, Slot, BlendOut, Sound):
+def Montage(Name, Source, Strike, Whoosh, Rate, Slot, BlendOut, ClipEnd, Sound):
 	Path = Actions + "/" + Name
 	M = unreal.load_asset(Path)   # (not does_asset_exist: a headless run's asset registry may not have scanned it yet)
 	if M is not None:
@@ -90,6 +90,16 @@ def Montage(Name, Source, Strike, Whoosh, Rate, Slot, BlendOut, Sound):
 	Tracks = list(M.get_editor_property("slot_anim_tracks"))
 	Track = Tracks[0]
 	Track.set_editor_property("slot_name", Slot)
+	# Clip end: play only the animation up to there (a backwards montage then starts that far in).
+	AnimTrack = Track.get_editor_property("anim_track")
+	Segments = list(AnimTrack.get_editor_property("anim_segments"))
+	Segment = Segments[0]
+	Full = Segment.get_editor_property("anim_reference").get_play_length()
+	Segment.set_editor_property("anim_start_time", 0.0)
+	Segment.set_editor_property("anim_end_time", ClipEnd if ClipEnd > 0 else Full)
+	Segments[0] = Segment
+	AnimTrack.set_editor_property("anim_segments", Segments)
+	Track.set_editor_property("anim_track", AnimTrack)
 	Tracks[0] = Track
 	M.set_editor_property("slot_anim_tracks", Tracks)
 	if str(M.get_editor_property("slot_anim_tracks")[0].get_editor_property("slot_name")) != Slot:
