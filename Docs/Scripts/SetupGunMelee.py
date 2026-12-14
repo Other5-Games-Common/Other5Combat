@@ -2,14 +2,11 @@
 #   py "<repo>/Plugins/Other5Combat/Docs/Scripts/SetupGunMelee.py"
 # - Imports the whoosh and impact (Docs/Audio/GunMelee*.wav, our own CC0 sounds) and the HUD icon
 #   (Docs/Art/T_Icon_Melee.png, drawn by MakeMeleeIcon.ps1).
-# - Makes the strike montages from Countess's sword attacks retargeted onto the mannequin
-#   (/Other5Characters/Countess/MannyAnimations; licensed Paragon art: stand-ins in git, real files in the Other5 library):
-#     AM_MM_Pistol_Whip       Primary_Attack_B_Normal, full body: an overhand chop with a full spin (pistol-whip;
-#                             Matt's pick over the upper body, where her hip turn spun the torso, and over it backwards)
-#     AM_MM_Rifle_ButtStroke  Primary_Attack_Normal:   a rising backhand (rifle and shotgun butt-stroke; spare)
-#     AM_MM_Rifle_Crack       Primary_Attack_Normal's first 75% (0.675 s) played backwards at 1.5x (Rate Scale -1.5): the gun comes up high and cracks
-#                             down (rifle and shotgun). The ability starts a backwards montage at its end.
-#   The backwards ones blend out fast (0.1 s), so the follow-through (the ability's Follow Through Seconds) shows.
+# - Makes the strike montages (AM_MM_Pistol_Whip, AM_MM_Rifle_Crack, AM_MM_Rifle_ButtStroke) from the mannequin pistol
+#   bash (/Other5Characters/Mannequin/Animations/Actions/MM_Pistol_Melee: no licensed art, so they work in any
+#   Creation), upper body so the legs keep running. Until Dec 2026 they were Countess's sword attacks; those moved to the
+#   Other5Countess plugin (Melee/, DA_CountessCombatAnims), which a character gets by setting it as Combat Anim Set on
+#   its Other5 Inventory component (CubeEscape does; Other5Countess's SetupCountessMelee.py makes them).
 #   Each gets the melee ability's strike notify (AN_Melee) on its impact frame and a whoosh just before it.
 # - Gives each weapon its MeleeMontage, and BP_Other5Melee its default montage and hit feel.
 # - Makes the HUD's melee cooldown tile, WBP_MeleeCooldown (a copy of WBP_DashCooldown with the melee tag and icon).
@@ -20,15 +17,15 @@ Lib = unreal.EditorAssetLibrary
 Tools = unreal.AssetToolsHelpers.get_asset_tools()
 Docs = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 Actions = "/Other5Combat/Characters/Heroes/Animations/Actions"
-Anims = "/Other5Characters/Countess/MannyAnimations"
+Bash = "/Other5Characters/Mannequin/Animations/Actions/MM_Pistol_Melee"
 
 # montage: (source animation, strike time, whoosh time, rate scale, slot, blend out, clip end or 0 for all of it); times in seconds of the animation. The strike times
-# are where the hand moves fastest and lands (traced with AnimPose: about 2,500 cm/s at 0.17-0.20 s in both). Played
-# backwards (negative rate scale), the whoosh goes just after the strike in the animation, so just before it in play.
+# are where the right hand moves fastest (traced with AnimPose: 0.10 s in the bash). Played backwards (negative rate
+# scale), a whoosh goes just after the strike in the animation, so just before it in play.
 Montages = {
-	"AM_MM_Pistol_Whip": (Anims + "/MM_Countess_Primary_Attack_B_Normal", 0.18, 0.08, 1.0, "DefaultSlot", 0.25, 0),
-	"AM_MM_Rifle_ButtStroke": (Anims + "/MM_Countess_Primary_Attack_Normal", 0.19, 0.09, 1.0, "UpperBody", 0.25, 0),
-	"AM_MM_Rifle_Crack": (Anims + "/MM_Countess_Primary_Attack_Normal", 0.19, 0.29, -1.5, "UpperBody", 0.1, 0.675),
+	"AM_MM_Pistol_Whip": (Bash, 0.10, 0.0, 1.0, "UpperBody", 0.25, 0),
+	"AM_MM_Rifle_ButtStroke": (Bash, 0.10, 0.0, 1.0, "UpperBody", 0.25, 0),
+	"AM_MM_Rifle_Crack": (Bash, 0.10, 0.0, 1.0, "UpperBody", 0.25, 0),
 }
 Weapons = {
 	"/Other5Combat/Weapons/Pistol/DA_Pistol": "AM_MM_Pistol_Whip",
@@ -94,6 +91,7 @@ def Montage(Name, Source, Strike, Whoosh, Rate, Slot, BlendOut, ClipEnd, Sound):
 	AnimTrack = Track.get_editor_property("anim_track")
 	Segments = list(AnimTrack.get_editor_property("anim_segments"))
 	Segment = Segments[0]
+	Segment.set_editor_property("anim_reference", unreal.load_asset(Source))
 	Full = Segment.get_editor_property("anim_reference").get_play_length()
 	Segment.set_editor_property("anim_start_time", 0.0)
 	Segment.set_editor_property("anim_end_time", ClipEnd if ClipEnd > 0 else Full)
