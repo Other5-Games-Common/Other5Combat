@@ -44,6 +44,14 @@
         (:`CastFailed`)))
     (:`CastFailed`)))
 
+(event `self.ReceiveTick`
+  ; Every frame while lit: point the beam where its player aims (the weapon's own root points off to the side).
+  (if (`SceneComponent.IsVisible` (`self.Spot`))
+    (cast `Pawn` (`Actor.GetOwner` self)
+      (:`then`
+        (`SceneComponent.K2_SetWorldRotation` (`self.Spot`) (`Pawn.GetBaseAimRotation` _aspawn) false false))
+      (:`CastFailed`))))
+
 (event `EnhancedInput|/Other5Combat/Input/Actions/IA_WeaponFlashlight`
   ; The player's key: ask the server to switch it.
   (:`Started` (`self.ServerToggle`)))
