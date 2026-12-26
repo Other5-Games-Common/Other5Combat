@@ -14,6 +14,30 @@ Open `Enemies/L_GunmanLab`, drag in one of these and press Play:
 
 At most `MaxShooters` (2) shoot at once, and gunmen can't hurt each other.
 
+## Learn to build one
+Six lessons in **Tools > Other5 Guides**, under Gameplay. Each ends with something to play.
+
+| Lesson | You end up with |
+|---|---|
+| Add enemies that shoot back | Finished gunmen in your own map |
+| Make the gunman yours | Your own body, gun and difficulty |
+| Give an enemy eyes and ears | A guard that turns when it sees you, or hears a creaky floor |
+| Teach an enemy to decide | It patrols, goes to look, and gives up |
+| Make an enemy shoot fairly | A warning, a burst, then a reload |
+| Teach an enemy to use cover | It hides behind whatever you built |
+
+The first needs only your first creation. Lessons 3 to 6 build one guard, in order.
+
+`Docs/Scripts/MakeGunmanGuides.py` makes the lessons. `Content/Python/gunman_lessons.py` does each step's **Do it for me** and
+checks it: change a step there and in the lesson's text together.
+
+To follow every lesson from an empty Creation, run this from the main repo. Its config is the main `GuideRun.json` plus the
+lessons' buttons that only show once a window is open:
+
+```powershell
+.\Tests\Guides\Run-AllGuides.ps1 -Sequence Guide_FirstCreation,Guide_Gunmen,Guide_YourGunman,Guide_EnemySenses,Guide_EnemyDecides,Guide_EnemyShoots,Guide_EnemyCover -Config Plugins\Other5Combat\Docs\GuideTests\GuideRun.json
+```
+
 ## Make your own
 Make a child Blueprint of `BP_Gunman` and change its settings: `ReactSeconds`, `AimError`, `BurstSeconds`,
 `RestSeconds`, `PatrolRadius`, `CoverQuery`, `ShootQuery`, its health, and the gun in its inventory's Starting Weapons.
