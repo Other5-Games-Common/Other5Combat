@@ -189,7 +189,10 @@ def mine_differs(folder, what):
         parent = unreal.load_asset(ENEMIES + "/BP_GunmanRifleman")
         guns = [list(component(bp, unreal.Other5InventoryComponent).get_editor_property("starting_weapons")) for bp in (mine, parent)]
         return "BP_MyGunman still carries the Rifleman's gun: change Starting Weapons on its Inventory." if guns[0] == guns[1] else ""
-    names = ("ReactSeconds", "AimSeconds", "BurstSeconds", "RestSeconds", "AimError", "AimSettleSeconds", "MaxShooters", "ForgetSeconds", "PatrolRadius", "max_health", "walk_speed", "run_speed")
+    if what == "grenades":
+        count = component(mine, unreal.Other5InventoryComponent).get_editor_property("starting_grenades")
+        return "BP_MyGunman still carries the Rifleman's 2 grenades: change Starting Grenades on its Inventory." if count == 2 else ""
+    names = ("ReactSeconds", "AimSeconds", "BurstSeconds", "RestSeconds", "AimError", "AimSettleSeconds", "MaxShooters", "ForgetSeconds", "PatrolRadius", "CampSeconds", "GrenadeEvery", "max_health", "walk_speed", "run_speed")
     same = all(a.get_editor_property(n) == b.get_editor_property(n) for n in names)
     return "All of BP_MyGunman's numbers are still the Rifleman's: change one under Gunman." if same else ""
 
@@ -218,6 +221,13 @@ def gideon(folder):
 def my_gun(folder):
     mine = need(folder, "BP_MyGunman")
     component(mine, unreal.Other5InventoryComponent).set_editor_property("starting_weapons", [unreal.load_asset(ENEMIES + "/DA_EnemyShotgun")])
+    finish(mine)
+    show(mine)
+
+
+def my_grenades(folder):
+    mine = need(folder, "BP_MyGunman")
+    component(mine, unreal.Other5InventoryComponent).set_editor_property("starting_grenades", 3)
     finish(mine)
     show(mine)
 
@@ -774,6 +784,7 @@ STEPS = {
     "body": (my_body, lambda f: mine_differs(f, "body")),
     "gideon": (gideon, None),
     "gun": (my_gun, lambda f: mine_differs(f, "gun")),
+    "grenades": (my_grenades, lambda f: mine_differs(f, "grenades")),
     "numbers": (my_numbers, lambda f: mine_differs(f, "numbers")),
     "connect": (connect, is_connected),
     "place_guard": (lambda f: place_mine(f, GUARD, 1300.0), lambda f: has_placed(f, GUARD)),

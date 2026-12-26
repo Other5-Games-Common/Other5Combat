@@ -246,6 +246,13 @@ l.scripted("Give it another gun", "gun",
     "3. Click the box at Index [ 0 ] and pick DA_EnemyShotgun or DA_EnemyPistol. The Enemy ones do less damage than yours and never run out.\n"
     "4. Press Compile, then Save.",
     [target(text="Starting Weapons")] + COMPILE)
+l.scripted("Choose its grenades", "grenades",
+    "A gunman throws a grenade when you stay in one place too long. It blinks red and takes a moment to go off, so you can run.\n"
+    "1. In BP_MyGunman's Components panel click Inventory.\n"
+    "2. In Details find Starting Grenades. It has 2.\n"
+    "3. Type another number, up to 3, or 0 for none. Press Compile, then Save.\n\n"
+    "How long is too long? That's Camp Seconds, one of the numbers in the next step.",
+    [target(text="Starting Grenades")] + COMPILE)
 l.scripted("Make it harder, or easier", "numbers",
     "Difficulty is mostly time: how long you get before it shoots, and how long it rests.\n"
     "1. In BP_MyGunman click Class Defaults on the toolbar.\n"

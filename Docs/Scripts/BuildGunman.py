@@ -28,7 +28,7 @@ def tool(toolset, name, **arguments):
 
 
 def cls(path):
-    return unreal.load_class(None, path if path.startswith("/Script/") else "%s/%s.%s_C" % (ROOT, path, path))
+    return unreal.load_class(None, path if path.startswith("/") else "%s/%s.%s_C" % (ROOT, path, path))
 
 
 def blueprint(name, parent):
@@ -112,9 +112,17 @@ def weapon(name, source, **values):
     if not EAL.does_asset_exist(path) and EAL.duplicate_asset(source, path) is None:
         raise RuntimeError("couldn't copy " + source)
     data = unreal.load_asset(path)
-    # Enemies never run out: reloading is free.
-    for key, value in dict(values, max_reserve_ammo=0, damage_effect=cls("GE_GunmanDamage")).items():
+    # Enemies never run out: reloading is free. Their bullet holes are bigger than the player's, to show near misses.
+    for key, value in dict(values, max_reserve_ammo=0, damage_effect=cls("GE_GunmanDamage"), impact_decal_size=8.0).items():
         data.set_editor_property(key, value)
+    # Whoever holds an enemy gun can also throw, if its inventory has grenades. The player gets its throw from its character.
+    entries = [a for a in data.get_editor_property("abilities") if a.get_editor_property("ability") != throw.generated_class()]
+    entry = unreal.Other5GrantedAbility()
+    entry.set_editor_property("ability", throw.generated_class())
+    tag = unreal.GameplayTag()
+    tag.import_text('(TagName="InputTag.Weapon.Grenade")')
+    entry.set_editor_property("input_tag", tag)
+    data.set_editor_property("abilities", entries + [entry])
     EAL.save_loaded_asset(data, False)
     return data
 
@@ -146,6 +154,20 @@ set_values(part, ApplicationRequirements=[{"refPath": rule.generated_class().get
 EAL.save_loaded_asset(rule, False)
 EAL.save_loaded_asset(damage, False)
 
+# Its grenade bounces and blinks instead of exploding when it lands, so there is time to run. It doesn't hurt enemies either.
+grenade = blueprint("BP_GunmanGrenade", "/Other5Combat/Weapons/Grenade/B_Other5Grenade.B_Other5Grenade_C")
+component(grenade, "/Script/Engine.PointLightComponent", "Blink").set_editor_properties(dict(
+    intensity_units=unreal.LightUnits.CANDELAS, intensity=15.0, attenuation_radius=250.0, light_color=unreal.Color(r=255, g=30, b=10, a=255), cast_shadows=False))
+graph(grenade)
+defaults(grenade, fuse_time=3.0, explode_on_impact=False, explode_on_character_hit=False, damage=45.0, radius=400.0, damage_effect=damage.generated_class())
+unreal.BlueprintEditorLibrary.compile_blueprint(grenade)
+EAL.save_loaded_asset(grenade, False)
+# The player's throw goes a little above where they look. A gunman works out the whole arc itself.
+throw = blueprint("GA_GunmanThrow", "/Script/Other5.Other5GrenadeAbility")
+throw_defaults = defaults(throw, throw_lift=0.0, throw_speed=1700.0)
+unreal.BlueprintEditorLibrary.compile_blueprint(throw)
+EAL.save_loaded_asset(throw, False)
+
 # The player's rifle is 12 damage every 0.1 s; an enemy's is there to pressure, not to melt.
 rifle = weapon("DA_EnemyRifle", "/Other5Combat/Weapons/Rifle/DA_Rifle", damage=5.0, fire_interval=0.15)
 shotgun = weapon("DA_EnemyShotgun", "/Other5Combat/Weapons/Shotgun/DA_Shotgun", damage=3.0)
@@ -155,7 +177,8 @@ pistol = weapon("DA_EnemyPistol", "/Other5Combat/Weapons/Pistol/DA_Pistol", dama
 step("body")
 gunman = blueprint("BP_Gunman", "/Script/Other5.Other5Enemy")
 inventory = component(gunman, "/Script/Other5.Other5InventoryComponent", "Inventory")
-inventory.set_editor_properties(dict(starting_weapons=[rifle], starting_grenades=0, starting_health_packs=0))
+inventory.set_editor_properties(dict(starting_weapons=[rifle], starting_grenades=0, starting_health_packs=0, grenade_class=grenade.generated_class(),
+    throw_montage=unreal.load_asset("/Other5Characters/Mannequin/Animations/Actions/AM_MM_Rifle_GrenadeToss")))
 component(gunman, "/Script/Other5.Other5AbilityInputComponent", "AbilityInput")
 # Another look is one entry in this component's Skins, made as for a player (Other5Characters' Docs/AddingACharacter.md).
 # It stays empty here, so the gunman needs no character beyond Manny and Quinn.
@@ -165,10 +188,11 @@ variables(gunman, [
     ("BurstSeconds", "Float", "Gunman|Fight", True), ("RestSeconds", "Float", "Gunman|Fight", True),
     ("AimError", "Float", "Gunman|Fight", True), ("AimSettleSeconds", "Float", "Gunman|Fight", True),
     ("MaxShooters", "Integer", "Gunman|Fight", True), ("ForgetSeconds", "Float", "Gunman|Senses", True),
-    ("PatrolRadius", "Float", "Gunman|Patrol", True),
+    ("PatrolRadius", "Float", "Gunman|Patrol", True), ("CampSeconds", "Float", "Gunman|Grenades", True),
+    ("GrenadeEvery", "Float", "Gunman|Grenades", True), ("ThrowSpeed", "Float", "Gunman|Grenades", False),
     ("CoverQuery", "EnvQuery Object Reference", "Gunman|Queries", True),
     ("ShootQuery", "EnvQuery Object Reference", "Gunman|Queries", True)])
-functions(gunman, "StartFiring", "StopFiring", "Reload", "SetRunning")
+functions(gunman, "StartFiring", "StopFiring", "Reload", "ThrowGrenade", "SetRunning")
 graph(gunman)
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -182,8 +206,10 @@ variables(brain, [
     ("CanSeeTarget", "Boolean", "Gunman|Target", False), ("LastKnown", "Vector", "Gunman|Target", False),
     ("LastSeenAt", "Float", "Gunman|Target", False), ("SeenFor", "Float", "Gunman|Target", False),
     ("HasClue", "Boolean", "Gunman|Target", False), ("LastHealth", "Float", "Gunman|Work", False),
-    ("AimSide", "Float", "Gunman|Work", False), ("IsShooting", "Boolean", "Gunman|Work", False)])
-functions(brain, "Sense", "IsFighter", "NearestFighter", "WatchTarget", "NoticeHurt", "AimAtTarget", "MayShoot")
+    ("AimSide", "Float", "Gunman|Work", False), ("IsShooting", "Boolean", "Gunman|Work", False),
+    ("CampSpot", "Vector", "Gunman|Grenades", False), ("CampedSince", "Float", "Gunman|Grenades", False),
+    ("LastThrowAt", "Float", "Gunman|Grenades", False), ("CanThrow", "Boolean", "Gunman|Grenades", False)])
+functions(brain, "Sense", "IsFighter", "NearestFighter", "WatchTarget", "NoticeHurt", "AimAtTarget", "MayShoot", "MayThrow", "AimThrow")
 graph(brain)
 sight = next((c for c in senses.get_editor_property("senses_config") if c is not None), None) or unreal.new_object(unreal.AISenseConfig_Sight, outer=senses)
 sight.set_editor_properties(dict(sight_radius=3500.0, lose_sight_radius=4500.0, peripheral_vision_angle_degrees=70.0,
@@ -241,7 +267,7 @@ for asset in (cover, shoot, close_in):
 # ---------------------------------------------------------------------------------------------------------------------
 step("StateTree tasks")
 TASKS = {"STT_GunmanPatrol": [], "STT_GunmanReact": [], "STT_GunmanMove": [("Query", "EnvQuery Object Reference", "Input", True), ("Active", "Boolean", "Work", False)],
-         "STT_GunmanShoot": [("Aiming", "Boolean", "Work", False)], "STT_GunmanRest": [], "STT_GunmanSearch": []}
+         "STT_GunmanShoot": [("Aiming", "Boolean", "Work", False)], "STT_GunmanThrow": [("Aiming", "Boolean", "Work", False)], "STT_GunmanRest": [], "STT_GunmanSearch": []}
 for name, extra in TASKS.items():
     task = blueprint(name, "/Script/StateTreeModule.StateTreeTaskBlueprintBase")
     # A "Context" variable of the controller's type is filled in by the StateTree.
@@ -314,6 +340,7 @@ root = data.add_sub_tree("Root", STATE)
 fight = root.add_child_state("Fight", STATE)
 react = fight.add_child_state("Spot you", STATE)
 step_out = fight.add_child_state("Step out", STATE)
+throwing = fight.add_child_state("Throw grenade", STATE)
 shooting = fight.add_child_state("Shoot", STATE)
 to_cover = fight.add_child_state("Take cover", STATE)
 rest = fight.add_child_state("Reload and rest", STATE)
@@ -322,13 +349,17 @@ patrol = root.add_child_state("Patrol", STATE)
 
 only_if(fight, "HasTarget")
 only_if(search, "HasClue")
-for state, task in ((react, "React"), (shooting, "Shoot"), (rest, "Rest"), (search, "Search"), (patrol, "Patrol")):
+only_if(throwing, "CanThrow")
+for state, task in ((react, "React"), (shooting, "Shoot"), (throwing, "Throw"), (rest, "Rest"), (search, "Search"), (patrol, "Patrol")):
     state.add_blueprint_task(cls("STT_Gunman" + task))
 for state, wanted in ((step_out, "ShootQuery"), (to_cover, "CoverQuery")):
     bind(state.add_blueprint_task(cls("STT_GunmanMove")), "Query", wanted)
-# The fight goes round: step out, shoot, take cover, rest, step out...
+# The fight goes round: step out, shoot, take cover, rest, step out... Now and then it throws a grenade instead of shooting:
+# the first transition whose state may be entered wins.
 then(react, step_out)
+then(step_out, throwing)
 then(step_out, shooting)
+then(throwing, to_cover)
 then(shooting, to_cover)
 then(to_cover, rest)
 then(rest, step_out)
@@ -357,7 +388,7 @@ EAL.save_loaded_asset(brain, False)
 # The same body set-up as the player's character: the gun's own Animation Blueprint animates it.
 cdo = defaults(gunman, max_health=80.0, walk_speed=220.0, run_speed=450.0, xp_reward=15, ai_controller_class=brain.generated_class(),
     ReactSeconds=0.7, AimSeconds=0.4, BurstSeconds=0.8, RestSeconds=1.6, AimError=9.0, AimSettleSeconds=2.0, MaxShooters=2,
-    ForgetSeconds=6.0, PatrolRadius=900.0, CoverQuery=cover, ShootQuery=shoot)
+    ForgetSeconds=6.0, PatrolRadius=900.0, CampSeconds=7.0, GrenadeEvery=10.0, ThrowSpeed=throw_defaults.get_editor_property("throw_speed"), CoverQuery=cover, ShootQuery=shoot)
 mesh = cdo.get_editor_property("mesh")
 mesh.set_editor_property("skeletal_mesh_asset", unreal.load_asset("/Other5Characters/Mannequin/Meshes/SKM_Manny"))
 mesh.set_editor_property("animation_mode", unreal.AnimationMode.ANIMATION_BLUEPRINT)
@@ -372,19 +403,19 @@ unreal.BlueprintEditorLibrary.compile_blueprint(gunman)
 EAL.save_loaded_asset(gunman, False)
 
 
-def preset(name, gun, mesh_name, **values):
+def preset(name, gun, mesh_name, grenades=0, **values):
     # A kind of gunman: a child of BP_Gunman with another gun, body and settings. No new logic.
     bp = blueprint(name, "BP_Gunman")
     unreal.BlueprintEditorLibrary.compile_blueprint(bp)
     kind = defaults(bp, **values)
     kind.get_editor_property("mesh").set_editor_property("skeletal_mesh_asset", unreal.load_asset("/Other5Characters/Mannequin/Meshes/" + mesh_name))
-    own_component(bp, unreal.Other5InventoryComponent).set_editor_property("starting_weapons", [gun])
+    own_component(bp, unreal.Other5InventoryComponent).set_editor_properties(dict(starting_weapons=[gun], starting_grenades=grenades))
     unreal.BlueprintEditorLibrary.compile_blueprint(bp)
     EAL.save_loaded_asset(bp, False)
 
 
 step("presets")
-preset("BP_GunmanRifleman", rifle, "SKM_Manny")
+preset("BP_GunmanRifleman", rifle, "SKM_Manny", grenades=2)
 preset("BP_GunmanRusher", shotgun, "SKM_Quinn", ShootQuery=close_in, max_health=60.0, run_speed=560.0, BurstSeconds=0.2, RestSeconds=0.8, AimSettleSeconds=1.0)
 preset("BP_GunmanGuard", pistol, "SKM_Quinn", max_health=50.0, PatrolRadius=250.0, ReactSeconds=1.0, BurstSeconds=0.3, RestSeconds=2.0)
 for name in ("BP_Gunman", "BP_GunmanRifleman", "BP_GunmanRusher", "BP_GunmanGuard"):

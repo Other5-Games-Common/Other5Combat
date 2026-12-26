@@ -8,9 +8,12 @@ Open `Enemies/L_GunmanLab`, drag in one of these and press Play:
 
 | Blueprint | Gun | Plays like |
 |---|---|---|
-| `BP_GunmanRifleman` | Rifle | Keeps its distance and works from cover |
+| `BP_GunmanRifleman` | Rifle, 2 grenades | Keeps its distance and works from cover |
 | `BP_GunmanRusher` | Shotgun | Runs in close; less health |
 | `BP_GunmanGuard` | Pistol | Stays near its post; slower to react |
+
+Stay in one spot for `CampSeconds` (7) and a gunman who can see you, 7 to 26 m away, throws a grenade. It bounces, blinks red
+and goes off 3 seconds after the throw, so you can run. Between them, gunmen throw one every `GrenadeEvery` (10) seconds at most.
 
 At most `MaxShooters` (2) shoot at once, and gunmen can't hurt each other.
 
@@ -35,12 +38,12 @@ To follow every lesson from an empty Creation, run this from the main repo. Its 
 lessons' buttons that only show once a window is open:
 
 ```powershell
-.\Tests\Guides\Run-AllGuides.ps1 -Sequence Guide_FirstCreation,Guide_Gunmen,Guide_YourGunman,Guide_EnemySenses,Guide_EnemyDecides,Guide_EnemyShoots,Guide_EnemyCover -Config Plugins\Other5Combat\Docs\GuideTests\GuideRun.json
+.\Tests\Guides\Run-AllGuides.ps1 -Sequence Guide_FirstCreation,Guide_Gunmen,Guide_YourGunman,Guide_EnemySenses,Guide_EnemyDecides,Guide_EnemyShoots,Guide_EnemyCover
 ```
 
 ## Make your own
 Make a child Blueprint of `BP_Gunman` and change its settings: `ReactSeconds`, `AimError`, `BurstSeconds`,
-`RestSeconds`, `PatrolRadius`, `CoverQuery`, `ShootQuery`, its health, and the gun in its inventory's Starting Weapons.
+`RestSeconds`, `PatrolRadius`, `CampSeconds`, `CoverQuery`, `ShootQuery`, its health, and its inventory's Starting Weapons and Starting Grenades.
 
 ## Give it another look (optional)
 Gunmen wear Manny or Quinn, which come with Other5Characters, so you need nothing else. To change that:
