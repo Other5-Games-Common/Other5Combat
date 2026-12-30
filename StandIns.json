@@ -606,6 +606,126 @@
                          "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Vectorfields/VectorField_B",
                          "Class":  "VectorFieldStatic",
                          "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/NiagaraExamples/EffectTypes/NET_Gameplay_Looping",
+                         "Class":  "NiagaraEffectType",
+                         "Source":  "Fab:NiagaraExamples"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/NiagaraExamples/FX_Explosions/NS_Dirt_Explosion_Medium",
+                         "Class":  "NiagaraSystem",
+                         "Source":  "Fab:NiagaraExamples"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/NiagaraExamples/FX_Sparks/NS_Spark_Impact_Looping",
+                         "Class":  "NiagaraSystem",
+                         "Source":  "Fab:NiagaraExamples"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/NiagaraExamples/Materials/MI_Flare",
+                         "Class":  "MaterialInstanceConstant",
+                         "Source":  "Fab:NiagaraExamples"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/NiagaraExamples/Textures/Utils/CutoutMask",
+                         "Class":  "Texture2D",
+                         "Source":  "Fab:NiagaraExamples"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Materials/M_Blood_C",
+                         "Class":  "Material",
+                         "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Materials/M_Dirt_A",
+                         "Class":  "Material",
+                         "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Materials/M_Dirt_B",
+                         "Class":  "Material",
+                         "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Materials/M_Glass",
+                         "Class":  "Material",
+                         "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Materials/M_Glow_D",
+                         "Class":  "Material",
+                         "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Materials/M_Smoke_A",
+                         "Class":  "Material",
+                         "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Materials/M_Smoke_Wisp",
+                         "Class":  "Material",
+                         "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Materials/M_Snow",
+                         "Class":  "Material",
+                         "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Materials/M_Spark_A",
+                         "Class":  "Material",
+                         "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Particles/Blood/P_Blood_Splat_Cone",
+                         "Class":  "ParticleSystem",
+                         "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Particles/Hit/P_Ice",
+                         "Class":  "ParticleSystem",
+                         "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Particles/Sparks/P_Sparks_F",
+                         "Class":  "ParticleSystem",
+                         "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Textures/T_Dirt_A",
+                         "Class":  "Texture2D",
+                         "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Textures/T_Dirt_C",
+                         "Class":  "Texture2D",
+                         "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Textures/T_Flare_D",
+                         "Class":  "Texture2D",
+                         "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Textures/T_Glass",
+                         "Class":  "Texture2D",
+                         "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Textures/T_Smoke_B",
+                         "Class":  "Texture2D",
+                         "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Textures/T_Smoke_Wisp",
+                         "Class":  "Texture2D",
+                         "Source":  "Fab:RealisticStarterVFX2"
+                     },
+                     {
+                         "Package":  "/Other5Combat/Fab/Realistic_Starter_VFX_Pack_Vol2/Textures/T_Splash_A",
+                         "Class":  "Texture2D",
+                         "Source":  "Fab:RealisticStarterVFX2"
                      }
                  ]
 }
