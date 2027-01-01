@@ -104,6 +104,7 @@ class Lesson:
         g.set_editor_property("title", title)
         g.set_editor_property("summary", summary)
         g.set_editor_property("category", "Gameplay")
+        g.set_editor_property("docs_url", "https://other5.xyz/Creators/Gunmen")
         g.set_editor_property("order", order)
         before = [unreal.load_asset("/Game/Guides/Guide_FirstCreation"), after.g if after else None]
         g.set_editor_property("requires", [b for b in before if b])
@@ -137,8 +138,9 @@ class Lesson:
 
     def open_map(self):
         self.add("Open your creation's map",
-                 "Click Content Drawer at the bottom left. In its folder list open Plugins, then your plugin's folder, then Maps, and "
-                 "double-click your map.",
+                 "1. Press Content Drawer, at the bottom left.\n"
+                 "2. Open Plugins, then your plugin's folder, then Maps.\n"
+                 "3. Double-click your map.",
                  [CONTENT], [new(unreal.Other5GuideCheckMapInPlugin, self.g)], new(unreal.Other5GuideActionOpenMap, self.g))
 
     def play(self, title, text):
@@ -147,8 +149,10 @@ class Lesson:
 
     def save(self):
         self.add("Save everything",
-                 "Click File at the very top left of the editor, then Save All (or press Ctrl+Shift+S, Cmd+Shift+S on a Mac). If a window lists "
-                 "what isn't saved yet, press Save Selected.",
+                 "1. Click File, at the very top of the editor.\n"
+                 "2. Click Save All.\n"
+                 "- Ctrl+Shift+S (Cmd+Shift+S on a Mac) does the same.\n"
+                 "3. If a window lists what isn't saved yet, press Save Selected.",
                  [target(text="File", widget_type="SMenuEntryBlock", main_window=True), target(text="Save All", widget_type="SMenuEntryBlock")],
                  [new(unreal.Other5GuideCheckSaved, self.g)], new(unreal.Other5GuideActionSaveAll, self.g))
 
